@@ -108,3 +108,17 @@ test('a run day shows the run and a Start run action', async ({ page }) => {
   await page.getByRole('button', { name: /Run A · Intervals: mark done/ }).click();
   await expect(page.getByText('Done', { exact: true })).toBeVisible();
 });
+
+test('a game day can be set for today and marked as played', async ({ page }) => {
+  await page.getByRole('button', { name: 'Swap workout' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Badminton/ }).click();
+  await expect(page.getByRole('heading', { name: 'Badminton', level: 2 })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Start/ })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  await expectTapTargets(page);
+  await page.screenshot({ path: 'shots/today-badminton.png' });
+
+  await page.getByRole('button', { name: 'Mark as played' }).click();
+  await expect(page.getByText('Done', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mark as played' })).toHaveCount(0);
+});

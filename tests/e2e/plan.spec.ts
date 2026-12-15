@@ -73,3 +73,11 @@ test('dragging a session to another day reorders the week and persists', async (
   await page.reload();
   await expect(page.getByRole('button', { name: /^Tuesday: Push/ })).toBeVisible();
 });
+
+test('Saturday can be a badminton day and it is saved', async ({ page }) => {
+  await page.getByRole('button', { name: /^Saturday: Run B/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Badminton/ }).click();
+  await expect(page.getByRole('button', { name: /^Saturday: Badminton/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Saturday: Badminton/ })).toBeVisible();
+});

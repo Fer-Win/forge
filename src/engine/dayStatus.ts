@@ -25,6 +25,7 @@ export function dayPlan(date: string, data: DayData): DayPlan {
   const assignment = resolveAssignment(date, data.week, data.overrides);
   if (assignment.type === 'rest') return { assignment, itemIds: [] };
   if (assignment.type === 'run') return { assignment, itemIds: ['run'] };
+  if (assignment.type === 'activity') return { assignment, itemIds: ['activity'] };
   const workout = data.workouts.get(assignment.workoutId);
   if (!workout) return { assignment, itemIds: [] };
   const prefs = data.prefs.get(date);
