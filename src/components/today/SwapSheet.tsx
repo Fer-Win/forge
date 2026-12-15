@@ -1,8 +1,8 @@
 import type { DayAssignment, Workout } from '@/data/types';
 import { buildSession } from '@/engine/session';
-import { cap, sameAssignment } from '@/lib/labels';
+import { ACTIVITIES, cap, sameAssignment } from '@/lib/labels';
 
-/** List of everything a day can be: any workout, a run, or rest. Shared by Today and Plan. */
+/** List of everything a day can be: any workout, a run, a game day, or rest. Shared by Today and Plan. */
 export function SwapSheet({
   workouts, current, onChoose,
 }: { workouts: Workout[]; current: DayAssignment; onChoose: (a: DayAssignment) => void }) {
@@ -14,6 +14,7 @@ export function SwapSheet({
     })),
     { label: 'Run A', sub: 'Intervals or tempo', a: { type: 'run', slot: 'A' } },
     { label: 'Run B', sub: 'Long or easy run', a: { type: 'run', slot: 'B' } },
+    ...ACTIVITIES.map((x) => ({ label: x.name, sub: x.sub, a: { type: 'activity', name: x.name } as DayAssignment })),
     { label: 'Rest day', sub: 'Recover', a: { type: 'rest' } },
   ];
   return (

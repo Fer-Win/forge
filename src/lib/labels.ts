@@ -27,9 +27,16 @@ export interface Described {
   title: string;
   sub: string;
   est: string;
-  kind: 'workout' | 'run' | 'rest';
+  kind: 'workout' | 'run' | 'rest' | 'activity';
   hard: boolean;
 }
+
+/** Game and sport days a day can be set to. */
+export const ACTIVITIES: { name: string; sub: string }[] = [
+  { name: 'Badminton', sub: 'Play, then mark it done' },
+  { name: 'Game day', sub: 'Any sport or match' },
+  { name: 'Active day', sub: 'Hike, cycling, swimming' },
+];
 
 export function describeAssignment(
   a: DayAssignment,
@@ -37,6 +44,9 @@ export function describeAssignment(
   runA: RunAType,
 ): Described {
   if (a.type === 'rest') return { title: 'Rest day', sub: 'Recover and stretch', est: '', kind: 'rest', hard: false };
+  if (a.type === 'activity') {
+    return { title: a.name, sub: ACTIVITIES.find((x) => x.name === a.name)?.sub ?? 'Game or sport day', est: '60 min', kind: 'activity', hard: false };
+  }
   if (a.type === 'run') {
     return a.slot === 'A'
       ? { title: 'Run A', sub: runA === 'intervals' ? 'Intervals' : 'Tempo', est: '35–45 min', kind: 'run', hard: runA === 'intervals' }
@@ -70,5 +80,6 @@ export function sameAssignment(a: DayAssignment, b: DayAssignment): boolean {
   if (a.type !== b.type) return false;
   if (a.type === 'workout' && b.type === 'workout') return a.workoutId === b.workoutId;
   if (a.type === 'run' && b.type === 'run') return a.slot === b.slot;
+  if (a.type === 'activity' && b.type === 'activity') return a.name === b.name;
   return true;
 }

@@ -134,11 +134,11 @@ export default function PlanPage() {
 function PlanRow({
   row, label, title, sub, est, kind, warn, onEdit, onDragEnd,
 }: {
-  row: Row; label: string; title: string; sub: string; est: string; kind: 'workout' | 'run' | 'rest';
+  row: Row; label: string; title: string; sub: string; est: string; kind: 'workout' | 'run' | 'rest' | 'activity';
   warn: boolean; onEdit: () => void; onDragEnd: () => void;
 }) {
   const controls = useDragControls();
-  const dot = kind === 'workout' ? 'bg-accent' : kind === 'run' ? 'bg-white/70' : 'bg-rest';
+  const dot = kind === 'workout' ? 'bg-accent' : kind === 'run' ? 'bg-white/70' : kind === 'activity' ? 'bg-done' : 'bg-rest';
   return (
     <Reorder.Item
       as="li"

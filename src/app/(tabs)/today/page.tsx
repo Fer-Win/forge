@@ -76,7 +76,10 @@ export default function TodayPage() {
     });
   } else if (plan.assignment.type === 'run') {
     items = [{ id: 'run', name: `${desc.title} · ${desc.sub}`, detail: desc.est }];
+  } else if (plan.assignment.type === 'activity') {
+    items = [{ id: 'activity', name: desc.title, detail: 'Mark it done after you play' }];
   }
+  const isGame = desc.kind === 'activity';
 
   const isRest = desc.kind === 'rest';
   const barHref =
@@ -128,7 +131,7 @@ export default function TodayPage() {
       <section className="mt-6 rounded-card border border-hair bg-card p-5" aria-labelledby="hero-title">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold uppercase tracking-wide text-muted">
-            {desc.kind === 'run' ? 'Run' : isRest ? 'Rest' : 'Strength'}
+            {desc.kind === 'run' ? 'Run' : isRest ? 'Rest' : isGame ? 'Game day' : 'Strength'}
           </span>
           {prefs.intensity !== 'normal' && !isRest && (
             <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold capitalize">{prefs.intensity}</span>
@@ -148,7 +151,7 @@ export default function TodayPage() {
             ) : (
               <span className="num text-4xl" data-testid="est-min">{desc.est}</span>
             )}
-            <span className="ml-1 text-muted">· {items.length} {items.length === 1 ? 'item' : 'exercises'}</span>
+            {!isGame && <span className="ml-1 text-muted">· {items.length} {items.length === 1 ? 'item' : 'exercises'}</span>}
           </p>
         )}
         {isRest && <p className="mt-4 text-muted">Recover today. A walk or stretch is plenty, or try a short mobility flow.</p>}
@@ -182,7 +185,7 @@ export default function TodayPage() {
 
       {items.length > 0 && (
         <section aria-labelledby="list-h" className="mt-8">
-          <h2 id="list-h" className="text-lg font-extrabold">{plan.assignment.type === 'run' ? 'Run' : 'Exercises'}</h2>
+          <h2 id="list-h" className="text-lg font-extrabold">{plan.assignment.type === 'run' ? 'Run' : isGame ? 'Today' : 'Exercises'}</h2>
           <ul className="mt-3 space-y-2">
             {items.map((it) => {
               const s = marks?.get(it.id);
@@ -247,9 +250,15 @@ export default function TodayPage() {
           style={{ bottom: 'calc(var(--tabbar-h) + var(--safe-bottom))', paddingBottom: 12 }}
         >
           <div className="pointer-events-auto mx-auto max-w-md">
-            <PillButton href={barHref} className="w-full shadow-lg shadow-black/60">
-              {barLabel}
-            </PillButton>
+            {isGame ? (
+              <PillButton className="w-full shadow-lg shadow-black/60" onClick={() => void toggleCheck(today, 'activity', 'done')}>
+                Mark as played
+              </PillButton>
+            ) : (
+              <PillButton href={barHref} className="w-full shadow-lg shadow-black/60">
+                {barLabel}
+              </PillButton>
+            )}
           </div>
         </div>
       )}

@@ -53,6 +53,8 @@ export interface Workout {
 export type DayAssignment =
   | { type: 'workout'; workoutId: string }
   | { type: 'run'; slot: 'A' | 'B' }
+  /** A game or sport day (badminton, football...). Counts as a session once marked as played. */
+  | { type: 'activity'; name: string }
   | { type: 'rest' };
 
 export interface PlanDay {
