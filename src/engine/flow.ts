@@ -4,7 +4,7 @@ import {
   adjustTimer, countdownCues, elapsedOf, endTimeOf, newTimer, pauseTimer, remainingOf, resumeTimer,
   type Timer,
 } from './timer';
-import { COOLDOWN_IDS, DEFAULT_EXTRA_SEC, WARMUP_IDS } from './warmup';
+import { BAR_WARMUP_IDS, COOLDOWN_IDS, DEFAULT_EXTRA_SEC, PULLUP_IDS, WARMUP_IDS } from './warmup';
 
 /**
  * Pure state machine for a guided workout. No React, no DOM, no clock: every function takes `now`.
@@ -87,7 +87,11 @@ export function buildSteps(built: BuiltSession, opts: BuildStepsOptions): Step[]
     if (steps[steps.length - 1]?.kind === 'rest') steps.pop();
   };
 
-  if (opts.warmup && !mobility) extras(WARMUP_IDS, 'warmup');
+  if (opts.warmup && !mobility) {
+    extras(WARMUP_IDS, 'warmup');
+    // Shoulder and grip prep before any pull-up work.
+    if (built.blocks.some((b) => b.exerciseIds.some((id) => PULLUP_IDS.includes(id)))) extras(BAR_WARMUP_IDS, 'warmup');
+  }
 
   built.blocks.forEach((b, blockIdx) => {
     const timed = b.durationSec !== undefined;

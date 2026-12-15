@@ -9,8 +9,12 @@ export async function seedIfNeeded(repos: Repos, today: string): Promise<void> {
   ]);
   const haveEx = new Set(exs.map((e) => e.id));
   for (const e of SEED_EXERCISES) if (!haveEx.has(e.id)) await repos.exercises.put(e);
-  const haveW = new Set(wks.map((w) => w.id));
-  for (const w of SEED_WORKOUTS) if (!haveW.has(w.id)) await repos.workouts.put(w);
+  // Built-in workouts are read-only in the UI, so an older non-custom copy is safe to replace.
+  const haveW = new Map(wks.map((w) => [w.id, w]));
+  for (const w of SEED_WORKOUTS) {
+    const cur = haveW.get(w.id);
+    if (!cur || (!cur.isCustom && (cur.seedVersion ?? 1) < (w.seedVersion ?? 1))) await repos.workouts.put(w);
+  }
   if (week.length === 0) for (const d of SEED_PLAN) await repos.plan.setDay(d);
   if (!program) await repos.runs.setProgram({ id: 'program', startDate: today, goal: 'none' });
 }

@@ -4,11 +4,16 @@ type Spec = {
   id: string; name: string; category: Category; muscles: string[]; load: Load;
   mode?: ExerciseMode; sets?: number; reps?: [number, number]; dur?: number; rest?: number;
   cues: [string, string, string?]; easier: string; harder: string;
+  /** Needs the pull-up bar. */
+  bar?: boolean;
+  /** Next exercise on the progression ladder. */
+  levelUp?: string;
 };
 
 const mk = (s: Spec): Exercise => ({
   id: s.id, name: s.name, category: s.category, muscles: s.muscles,
-  equipment: s.load === 'BW' ? 'Bodyweight' : 'Dumbbells',
+  equipment: s.bar ? 'Pull-up bar' : s.load === 'BW' ? 'Bodyweight' : 'Dumbbells',
+  levelUp: s.levelUp,
   mode: s.mode ?? (s.dur ? 'timed' : 'reps'),
   sets: s.sets ?? 3,
   repMin: s.reps?.[0], repMax: s.reps?.[1], durationSec: s.dur,
@@ -60,6 +65,24 @@ const SPECS: Spec[] = [
   { id: 'leg-raise', name: 'Lying leg raise', category: 'Abs/Core', muscles: ['lower abs'], load: 'BW', reps: [8, 16], cues: ['Low back flat', 'Lift to vertical', 'Lower 3s, stop above floor'], easier: 'Bent knees', harder: 'Hold the 5 kg between feet' },
   { id: 'russian-twist', name: 'Russian twist', category: 'Abs/Core', muscles: ['obliques'], load: '5kg', reps: [20, 30], cues: ['Lean back, spine long', 'Rotate from the ribs', 'Tap the floor each side'], easier: 'Bodyweight, heels down', harder: 'Feet up, 10 kg' },
   { id: 'hollow-hold', name: 'Hollow hold', category: 'Abs/Core', muscles: ['core'], load: 'BW', mode: 'timed', dur: 25, rest: 30, cues: ['Lower back glued to floor', 'Arms and legs reaching', 'Shorten lever if it lifts'], easier: 'Knees tucked', harder: 'Arms overhead, legs low' },
+  // Pull-up bar: pull-up ladder (dead hang -> scapular pull -> negative -> pull-up -> chin-up)
+  { id: 'dead-hang', name: 'Dead hang', category: 'Back', muscles: ['lats', 'forearms'], load: 'BW', bar: true, mode: 'timed', dur: 20, sets: 3, rest: 45, cues: ['Overhand grip, just outside shoulders', 'Arms straight, shoulders packed down', 'Breathe, do not shrug to your ears'], easier: 'Keep one foot on a chair to unload', harder: 'Hold 40 s, then try one arm at a time' },
+  { id: 'scap-pull', name: 'Scapular pull', category: 'Back', muscles: ['lower traps', 'lats'], load: 'BW', bar: true, reps: [6, 12], rest: 60, levelUp: 'Negative pull-up', cues: ['Hang with straight arms', 'Pull shoulder blades down and back, arms stay straight', 'Pause 1 s, lower slowly'], easier: 'Feet on a chair for help', harder: '2 s pause at the top' },
+  { id: 'neg-pullup', name: 'Negative pull-up', category: 'Back', muscles: ['lats', 'biceps'], load: 'BW', bar: true, reps: [3, 6], rest: 90, levelUp: 'Pull-up', cues: ['Jump or step up so your chin is over the bar', 'Lower for a slow 5 s count', 'Dead hang at the bottom, then reset'], easier: 'Lower for 3 s', harder: '8 s lowering, or pause halfway' },
+  { id: 'pullup', name: 'Pull-up', category: 'Back', muscles: ['lats', 'biceps', 'mid back'], load: 'BW', bar: true, reps: [1, 5], rest: 90, cues: ['Overhand grip, shoulder width', 'Start from a dead hang, pull elbows to ribs', 'Chin over the bar, lower under control'], easier: 'Negative pull-up, or feet on a chair for a little help', harder: 'Pause 1 s at the top, 3 s lowering, then archer pull-up' },
+  { id: 'chinup', name: 'Chin-up', category: 'Back', muscles: ['lats', 'biceps'], load: 'BW', bar: true, reps: [1, 5], rest: 90, cues: ['Underhand grip, shoulder width', 'Chest up to the bar, elbows to ribs', 'Full hang at the bottom'], easier: 'Negative chin-up, 5 s lowering', harder: '3 s lowering, or close-grip chin-up' },
+  // Pull-up bar: hanging core
+  { id: 'hang-knee-raise', name: 'Hanging knee raise', category: 'Abs/Core', muscles: ['lower abs', 'abs'], load: 'BW', bar: true, reps: [6, 12], rest: 45, levelUp: 'Hanging leg raise', cues: ['Hang still, no swinging', 'Curl hips up, knees above hip height', 'Lower slowly, stay tight'], easier: 'Raise one knee at a time, or knees only to 90°', harder: 'Pause 1 s at the top, then straighten legs' },
+  { id: 'hang-leg-raise', name: 'Hanging leg raise', category: 'Abs/Core', muscles: ['lower abs', 'abs'], load: 'BW', bar: true, reps: [4, 10], rest: 60, cues: ['Legs straight or slightly bent', 'Lift to hip height or higher, ribs down', 'Control the lowering, no swing'], easier: 'Hanging knee raise', harder: 'Toes to the bar, or 3 s lowering' },
+  { id: 'hang-oblique-raise', name: 'Hanging oblique raise', category: 'Abs/Core', muscles: ['obliques', 'abs'], load: 'BW', bar: true, reps: [6, 12], rest: 45, cues: ['Knees up and across to one side', 'Twist from the ribs, not the arms', 'Alternate sides each rep'], easier: 'Lower the knees, smaller twist', harder: 'Straight legs to the side' },
+  // Core (floor and dumbbell)
+  { id: 'v-up', name: 'V-up', category: 'Abs/Core', muscles: ['abs', 'lower abs'], load: 'BW', reps: [8, 16], rest: 45, cues: ['Reach hands to toes at the top', 'Lift legs and chest together', 'Lower slowly, no flopping'], easier: 'Tuck knees in (tuck-up)', harder: 'Hold 5 kg and pause at the top' },
+  { id: 'reverse-crunch', name: 'Reverse crunch', category: 'Abs/Core', muscles: ['lower abs'], load: 'BW', reps: [10, 20], rest: 45, cues: ['Knees over hips, hands flat', 'Curl hips off the floor, not swing', 'Lower for 3 s'], easier: 'Smaller range', harder: 'Straight legs, or hold 5 kg between feet' },
+  { id: 'weighted-crunch', name: 'Weighted crunch', category: 'Abs/Core', muscles: ['abs'], load: '5kg', reps: [12, 20], rest: 45, cues: ['Hold 5 kg on your chest', 'Curl ribs toward hips', 'Pause 1 s at the top'], easier: 'Bodyweight, hands across chest', harder: 'Hold 5 kg overhead, or use the 10 kg' },
+  { id: 'plank-tap', name: 'Shoulder-tap plank', category: 'Abs/Core', muscles: ['core', 'obliques'], load: 'BW', reps: [16, 30], rest: 45, cues: ['Feet wide, hips level', 'Tap opposite shoulder, do not rock', 'Squeeze glutes'], easier: 'Knees down', harder: 'Feet together, 1 s pause per tap' },
+  { id: 'woodchop', name: 'Dumbbell woodchop', category: 'Abs/Core', muscles: ['obliques', 'core'], load: '10kg', reps: [10, 16], rest: 45, cues: ['Hold the 10 kg with both hands', 'Chop from high to low across the body', 'Rotate through hips and ribs'], easier: 'Use 5 kg', harder: 'Slow 3 s return, or kneeling' },
+  { id: 'suitcase-carry', name: 'Suitcase carry', category: 'Abs/Core', muscles: ['obliques', 'core', 'forearms'], load: '10kg', mode: 'timed', dur: 40, sets: 3, rest: 30, cues: ['10 kg in one hand, stand tall', 'Do not lean, ribs over hips', 'Walk slowly, switch hands each set'], easier: 'Use 5 kg', harder: 'Hold the 10 kg and a 5 kg in the other hand' },
+  { id: 'hollow-rock', name: 'Hollow rock', category: 'Abs/Core', muscles: ['abs', 'core'], load: 'BW', reps: [10, 20], rest: 45, cues: ['Hold the hollow shape first', 'Rock like a bowl, shape stays fixed', 'Low back stays on the floor'], easier: 'Knees tucked', harder: 'Arms overhead, legs low' },
   // Finishers
   { id: 'mountain-climber', name: 'Mountain climber', category: 'Finishers', muscles: ['core', 'cardio'], load: 'BW', mode: 'interval', dur: 40, rest: 20, cues: ['Shoulders over wrists', 'Drive knees to chest', 'Keep hips low'], easier: 'Slow, hands raised', harder: 'Cross-body' },
   { id: 'burpee', name: 'Burpee', category: 'Finishers', muscles: ['full body'], load: 'BW', mode: 'interval', dur: 40, rest: 20, cues: ['Chest to floor', 'Jump feet in under hips', 'Reach up on the jump'], easier: 'Step back, no jump', harder: 'Add a push-up and tuck jump' },

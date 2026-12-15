@@ -17,8 +17,8 @@ Personal home-workout and running tracker. Single user, no login, no backend. An
 - Charts: Recharts or lightweight SVG themed to match.
 
 ## User and equipment
-- No gym. Two 5 kg dumbbells and one 10 kg dumbbell (2x5, 1x10, or 1x5), plus bodyweight and floor/wall.
-- Every exercise must work with only this equipment. Progress via tempo, pauses, higher reps, single-arm/single-leg, unilateral work with the 10 kg, shorter rests.
+- No gym. Two 5 kg dumbbells and one 10 kg dumbbell (2x5, 1x10, or 1x5), a pull-up bar, plus bodyweight and floor/wall.
+- Every exercise must work with only this equipment (plus a doorway/wall pull-up bar, added later; owner can do ~2 pull-ups, so the bar work starts with hangs, scapular pulls and negatives). Progress via tempo, pauses, higher reps, single-arm/single-leg, unilateral work with the 10 kg, shorter rests.
 - Goal: muscle/strength, fat loss, general fitness/stamina.
 - 4-5 training days/week, ~45 min per session, including 1-2 runs. Can already run 30+ minutes nonstop.
 
@@ -105,3 +105,10 @@ Typecheck, lint and tests pass; Playwright Pixel 7 screenshots reviewed with no 
 ## Decisions (approved plan)
 - Lives in `forge/` inside the Vegapunk repo; own package.json. Only commit files under `forge/`.
 - Static export (`output: 'export'`), hand-written service worker, Dexie behind repo interfaces, pure-TS engines in `src/engine`, small Zustand store for in-flight session persisted to IndexedDB.
+
+## Addendum (Dec 2026): running handoff and Claude loop
+- Baseline: 5K about 35:00, goal under 30:00 (6:00/km). The 5K time is editable on the Run tab and drives all pace ranges (easy = 5K pace +50..+90 s/km).
+- Programme: easy runs start run-walk (4 x 6 min / 1 min walk); intervals use 400 m, 500 m, 600 m, 800 m reps with walking recoveries; tempo starts at 8 min; Run B is easy until level 4, then long.
+- Recovery guard: after a run logged with heavy legs (or stopped early) hard runs become easy and progression can be held ("Repeat this level next week"); pain means rest; a leg day within 48 h turns a hard run into an easy one.
+- Claude loop: "Copy progress for Claude" exports a text report; "Import plan" accepts the JSON reply (schema in src/engine/coach.ts) and uses it for that week and run type. The app never calls Claude itself.
+- Strength: pull-up bar (pull-up ladder, hanging core) and more core work; see seed exercises.

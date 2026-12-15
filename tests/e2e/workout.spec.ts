@@ -245,7 +245,7 @@ test('finishing everything shows the summary and completes the day', async ({ pa
   }
   await expect(page.getByRole('heading', { name: 'Workout complete', level: 1 })).toBeVisible();
   await expect(page.getByTestId('confetti')).toBeVisible();
-  await expect(page.getByTestId('sets')).toHaveText('21');
+  await expect(page.getByTestId('sets')).toHaveText('23');
   await expect(page.getByTestId('volume')).toContainText('kg');
   await expect(page.getByTestId('duration')).toHaveText(/^\d+:\d\d$/);
   await expectNoHorizontalScroll(page);

@@ -39,6 +39,16 @@ describe('overload', () => {
     expect(overloadSuggestion({ ...base, sessions })?.kind).toBe('rest');
   });
 
+  it('ladder exercises graduate to the next exercise first', () => {
+    const base = { exercise: ex({ levelUp: 'Pull-up', load: 'BW' }), repMax: 12, sets: 3 };
+    const sessions = Array.from({ length: 2 }, () => session([12, 12, 12]));
+    const s = overloadSuggestion({ ...base, sessions });
+    expect(s?.kind).toBe('progress');
+    expect(s?.title).toContain('Pull-up');
+    // staying at the top for 4 sessions falls back to the normal ladder, starting at tempo
+    expect(overloadSuggestion({ ...base, sessions: Array.from({ length: 4 }, () => session([12, 12, 12])) })?.kind).toBe('tempo');
+  });
+
   it('a recent miss resets the streak and holds are ignored', () => {
     const base = { exercise: ex(), repMax: 12, sets: 3 };
     const sessions = [session([12, 12, 12]), session([12, 12, 12]), session([12, 9, 12])]; // last one is newest
