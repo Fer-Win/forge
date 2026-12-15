@@ -1,24 +1,28 @@
 import type { PlanDay, Workout } from '../types';
 
-export const SEED_WORKOUTS: Workout[] = [
+/** Bump when a built-in workout template changes; seeding upgrades older non-custom copies. */
+export const SEED_VERSION = 2;
+
+const RAW_WORKOUTS: Workout[] = [
   {
     id: 'w-push', name: 'Push', kind: 'strength', muscles: ['chest', 'shoulders', 'triceps'], estMin: 45, hard: true,
     blocks: [
       { exerciseIds: ['db-floor-press', 'pushup'], sets: 3, repMin: 8, repMax: 14, restSec: 60, tempo: '3-1-1' },
       { exerciseIds: ['db-ohp', 'lateral-raise'], sets: 3, repMin: 10, repMax: 16, restSec: 60 },
       { exerciseIds: ['decline-pushup'], sets: 3, repMin: 6, repMax: 12, restSec: 75 },
-      { exerciseIds: ['tricep-ext', 'bench-dip'], sets: 3, repMin: 10, repMax: 16, restSec: 45 },
+      { exerciseIds: ['tricep-ext', 'bench-dip'], sets: 2, repMin: 10, repMax: 16, restSec: 45 },
+      { exerciseIds: ['v-up', 'plank-tap'], sets: 2, repMin: 12, repMax: 20, restSec: 30 },
     ],
     finisher: { type: 'interval', minutes: 5, exerciseIds: ['pushup', 'mountain-climber'], workSec: 40, restSec: 20 },
   },
   {
-    id: 'w-pull', name: 'Pull', kind: 'strength', muscles: ['back', 'biceps', 'rear delts'], estMin: 45, hard: true,
+    id: 'w-pull', name: 'Pull', kind: 'strength', muscles: ['back', 'biceps', 'rear delts', 'abs'], estMin: 47, hard: true,
     blocks: [
-      { exerciseIds: ['db-row'], sets: 4, repMin: 8, repMax: 12, restSec: 75, tempo: '2-1-3' },
-      { exerciseIds: ['bent-row', 'rev-fly'], sets: 3, repMin: 12, repMax: 18, restSec: 60 },
-      { exerciseIds: ['db-pullover'], sets: 3, repMin: 10, repMax: 15, restSec: 60 },
-      { exerciseIds: ['db-curl', 'hammer-curl'], sets: 3, repMin: 10, repMax: 16, restSec: 45 },
-      { exerciseIds: ['superman'], sets: 2, durationSec: 30, restSec: 30 },
+      { exerciseIds: ['pullup'], sets: 4, repMin: 1, repMax: 5, restSec: 90 },
+      { exerciseIds: ['neg-pullup'], sets: 3, repMin: 3, repMax: 6, restSec: 90 },
+      { exerciseIds: ['db-row'], sets: 3, repMin: 8, repMax: 12, restSec: 60, tempo: '2-1-3' },
+      { exerciseIds: ['rev-fly', 'db-curl'], sets: 3, repMin: 12, repMax: 16, restSec: 45 },
+      { exerciseIds: ['hang-knee-raise', 'reverse-crunch'], sets: 3, repMin: 8, repMax: 14, restSec: 30 },
     ],
     finisher: { type: 'amrap', minutes: 5, exerciseIds: ['db-swing', 'burpee'] },
   },
@@ -38,8 +42,8 @@ export const SEED_WORKOUTS: Workout[] = [
     blocks: [
       { exerciseIds: ['pushup', 'bent-row'], sets: 4, repMin: 10, repMax: 16, restSec: 60 },
       { exerciseIds: ['db-ohp', 'rev-fly'], sets: 3, repMin: 10, repMax: 16, restSec: 60 },
-      { exerciseIds: ['db-floor-press', 'db-row'], sets: 3, repMin: 8, repMax: 12, restSec: 60 },
-      { exerciseIds: ['bicycle', 'leg-raise'], sets: 3, repMin: 12, repMax: 20, restSec: 30 },
+      { exerciseIds: ['chinup'], sets: 3, repMin: 1, repMax: 5, restSec: 90 },
+      { exerciseIds: ['hang-knee-raise', 'bicycle'], sets: 3, repMin: 8, repMax: 16, restSec: 30 },
     ],
     finisher: { type: 'amrap', minutes: 5, exerciseIds: ['db-thruster', 'pushup'] },
   },
@@ -51,6 +55,15 @@ export const SEED_WORKOUTS: Workout[] = [
     finisher: { type: 'interval', minutes: 5, exerciseIds: ['burpee', 'mountain-climber'], workSec: 40, restSec: 20 },
   },
   {
+    id: 'w-abs', name: 'Abs + hang', kind: 'strength', muscles: ['core', 'abs', 'obliques'], estMin: 25, hard: false,
+    blocks: [
+      { exerciseIds: ['dead-hang'], sets: 2, durationSec: 25, restSec: 30 },
+      { exerciseIds: ['hang-knee-raise', 'reverse-crunch'], sets: 3, repMin: 8, repMax: 14, restSec: 30 },
+      { exerciseIds: ['hollow-hold', 'side-plank'], sets: 2, durationSec: 30, restSec: 30 },
+      { exerciseIds: ['v-up', 'russian-twist'], sets: 3, repMin: 10, repMax: 20, restSec: 30 },
+    ],
+  },
+  {
     id: 'w-mobility', name: 'Mobility flow', kind: 'mobility', muscles: ['full body'], estMin: 15, hard: false,
     blocks: [
       { exerciseIds: ['mob-cat-cow'], sets: 2, repMin: 8, repMax: 12, restSec: 0 },
@@ -60,6 +73,8 @@ export const SEED_WORKOUTS: Workout[] = [
     ],
   },
 ];
+
+export const SEED_WORKOUTS: Workout[] = RAW_WORKOUTS.map((w) => ({ ...w, seedVersion: SEED_VERSION }));
 
 /** Monday = 0 ... Sunday = 6 */
 export const SEED_PLAN: PlanDay[] = [

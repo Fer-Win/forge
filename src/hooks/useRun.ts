@@ -10,7 +10,7 @@ interface Feedback { sound: boolean; haptics: boolean; speech: boolean }
 /** Spoken text for entering a segment. */
 export function announce(label: string, kind: string, durSec: number): string {
   if (kind === 'work') return `${label}. ${spokenDuration(durSec)}.`;
-  if (kind === 'recovery') return `Easy. ${spokenDuration(durSec)}.`;
+  if (kind === 'recovery') return `${label.startsWith('Walk') ? 'Walk' : 'Easy'}. ${spokenDuration(durSec)}.`;
   return `${label}. ${spokenDuration(durSec)}.`;
 }
 

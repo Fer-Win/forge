@@ -22,7 +22,7 @@ describe('seed data', () => {
     }
   });
 
-  it('only uses equipment the user owns', () => {
+  it('only uses equipment the user owns (dumbbells, bodyweight, pull-up bar)', () => {
     const allowed = new Set(['BW', '5kg', '2x5kg', '10kg', '10+5kg']);
     for (const e of SEED_EXERCISES) expect(allowed.has(e.load), e.id).toBe(true);
   });
@@ -45,6 +45,27 @@ describe('seed data', () => {
     expect((await repos.exercises.all()).length).toBe(first.length);
     expect((await repos.exercises.get('pushup'))!.restSec).toBe(99);
     expect((await repos.plan.week()).length).toBe(7);
+  });
+
+  it('includes the pull-up ladder and hanging core work', () => {
+    const byId = new Map(SEED_EXERCISES.map((e) => [e.id, e]));
+    for (const id of ['dead-hang', 'scap-pull', 'neg-pullup', 'pullup', 'chinup', 'hang-knee-raise', 'hang-leg-raise', 'hang-oblique-raise']) {
+      expect(byId.get(id)?.equipment, id).toBe('Pull-up bar');
+    }
+    expect(SEED_EXERCISES.filter((e) => e.category === 'Abs/Core').length).toBeGreaterThanOrEqual(15);
+    const pull = SEED_WORKOUTS.find((w) => w.id === 'w-pull')!;
+    expect(pull.blocks[0]!.exerciseIds).toEqual(['pullup']);
+  });
+
+  it('upgrades an old built-in workout but never touches custom ones', async () => {
+    const repos = createDexieRepos(createTestDB());
+    await seedIfNeeded(repos, '2026-10-08');
+    const pull = (await repos.workouts.get('w-pull'))!;
+    await repos.workouts.put({ ...pull, blocks: [], seedVersion: undefined }); // pretend: pre-pull-up-bar copy
+    await repos.workouts.put({ ...pull, id: 'w-mine', isCustom: true, blocks: [], seedVersion: undefined });
+    await seedIfNeeded(repos, '2026-10-08');
+    expect((await repos.workouts.get('w-pull'))!.blocks.length).toBeGreaterThan(0);
+    expect((await repos.workouts.get('w-mine'))!.blocks.length).toBe(0);
   });
 
   it('exports and imports all data', async () => {

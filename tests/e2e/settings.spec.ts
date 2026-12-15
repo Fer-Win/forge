@@ -99,3 +99,16 @@ test('export a backup, change data, and import it back', async ({ page }, testIn
   await expect(page).toHaveURL(/\/today\//);
   expect(await countStore(page, 'bodyweight')).toBe(2);
 });
+
+test('erase all data wipes everything and starts onboarding again', async ({ page }) => {
+  await seedStore(page, 'bodyweight', [{ date: '2026-10-05', kg: 70.5 }]);
+  await page.goto('/settings/');
+  await page.getByRole('button', { name: 'Erase all data and start over' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Erase everything?' });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(await countStore(page, 'bodyweight')).toBe(1); // cancelling changes nothing
+  await page.getByRole('button', { name: 'Erase all data and start over' }).click();
+  await dialog.getByRole('button', { name: 'Erase everything' }).click();
+  await expect(page).toHaveURL(/\/onboarding\//);
+  expect(await countStore(page, 'bodyweight')).toBe(0);
+});

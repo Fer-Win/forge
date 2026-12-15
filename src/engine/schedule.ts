@@ -69,6 +69,15 @@ export function checkWeek(
         });
       }
     }
+    if (a.type === 'workout' && next.type === 'run' && next.slot === 'A') {
+      const w = workouts.get(a.workoutId);
+      if (w && isLegs(w)) {
+        out.push({
+          weekday: (i + 1) % 7,
+          message: 'Run A the day after leg day. If your legs are heavy, make it an easy run.',
+        });
+      }
+    }
     if (a.type === 'run' && a.slot === 'A' && opts.runAIntervals && next.type === 'workout') {
       const w = workouts.get(next.workoutId);
       if (w && isLegs(w)) {

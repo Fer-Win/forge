@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { RunSegment, RunType } from '@/data/types';
+import type { RunLog, RunSegment, RunType } from '@/data/types';
 import { routePath, type GeoSample } from '@/engine/geo';
 import { distanceValue, distUnit } from '@/engine/units';
 import { useUnits } from '@/hooks/useData';
@@ -48,6 +48,22 @@ export function RouteMap({ points, height = 150 }: { points: GeoSample[]; height
   );
 }
 
+export type Legs = NonNullable<RunLog['legs']>;
+export const LEGS_LABEL: Record<Legs, string> = { fine: 'Fine', heavy: 'Heavy', pain: 'Pain' };
+
+/** How the legs felt. Drives whether the next hard run is allowed. */
+export function LegsPicker({ value, onChange }: { value: Legs; onChange: (v: Legs) => void }) {
+  return (
+    <div>
+      <Segmented<Legs>
+        label="How did your legs feel?" value={value} onChange={onChange}
+        options={(Object.keys(LEGS_LABEL) as Legs[]).map((v) => ({ value: v, label: LEGS_LABEL[v] }))}
+      />
+      {value === 'pain' && <p className="mt-2 text-sm text-amber" role="status">Rest and let it settle. If the pain is sharp or keeps coming back, get it checked.</p>}
+    </div>
+  );
+}
+
 export interface ManualRun {
   date: string;
   type: RunType;
@@ -55,6 +71,7 @@ export interface ManualRun {
   distanceKm: number;
   effort: number;
   notes: string;
+  legs: Legs;
 }
 
 /** Manual entry after a run done without the app. */
@@ -68,6 +85,7 @@ export function ManualRunSheet({
   const [distanceKm, setDistance] = useState(5);
   const [effort, setEffort] = useState(5);
   const [notes, setNotes] = useState('');
+  const [legs, setLegs] = useState<Legs>('fine');
   return (
     <BottomSheet open={open} onClose={onClose} title="Log a run">
       <div className="space-y-3 pb-2">
@@ -86,6 +104,7 @@ export function ManualRunSheet({
         <Stepper label="Duration" value={durationMin} step={1} min={1} max={400} format={(v) => `${v} min`} onChange={setDuration} testId="manual-duration" />
         <Stepper label="Distance" value={distanceKm} step={0.1} min={0} max={100} format={(v) => `${distanceValue(v * 1000, units).toFixed(1)} ${distUnit(units)}`} onChange={setDistance} testId="manual-distance" />
         <Stepper label="Effort (1–10)" value={effort} step={1} min={1} max={10} onChange={setEffort} testId="manual-effort" />
+        <LegsPicker value={legs} onChange={setLegs} />
         <label className="block">
           <span className="text-sm font-medium text-muted">Notes</span>
           <textarea
@@ -93,7 +112,7 @@ export function ManualRunSheet({
             className="mt-1 block w-full rounded-2xl border border-hair bg-card-2 px-4 py-3 text-fg"
           />
         </label>
-        <PillButton className="min-h-[56px] w-full text-lg" onClick={() => onSave({ date, type, durationMin, distanceKm, effort, notes })}>
+        <PillButton className="min-h-[56px] w-full text-lg" onClick={() => onSave({ date, type, durationMin, distanceKm, effort, notes, legs })}>
           Save run
         </PillButton>
       </div>

@@ -5,7 +5,7 @@ import type { Exercise, Session } from '../data/types';
  * last two sessions, suggest one way to make it harder. Staying at the top for another two sessions
  * moves to the next idea, in this fixed order.
  */
-export type OverloadKind = 'reps' | 'tempo' | 'unilateral' | 'rest' | 'load';
+export type OverloadKind = 'progress' | 'reps' | 'tempo' | 'unilateral' | 'rest' | 'load';
 
 export interface OverloadSuggestion {
   kind: OverloadKind;
@@ -15,7 +15,7 @@ export interface OverloadSuggestion {
   streak: number;
 }
 
-const ORDER: OverloadKind[] = ['reps', 'tempo', 'unilateral', 'rest', 'load'];
+const ORDER: OverloadKind[] = ['progress', 'reps', 'tempo', 'unilateral', 'rest', 'load'];
 
 export interface OverloadInput {
   exercise: Exercise;
@@ -42,6 +42,7 @@ export function topRangeStreak(input: OverloadInput): number {
 
 function describe(kind: OverloadKind, ex: Exercise): Pick<OverloadSuggestion, 'title' | 'detail'> {
   switch (kind) {
+    case 'progress': return { title: `Level up: ${ex.levelUp}`, detail: `You have topped this out twice. Start swapping in ${ex.levelUp} and keep this one as your warm-up set.` };
     case 'reps': return { title: 'Add 2 reps', detail: 'You are at the top of the range. Aim for two more reps per set.' };
     case 'tempo': return { title: 'Slow the lowering', detail: 'Take 3 seconds on the way down and pause 1 second at the bottom.' };
     case 'unilateral': return { title: 'Go single-arm or single-leg', detail: ex.harder };
@@ -53,8 +54,10 @@ function describe(kind: OverloadKind, ex: Exercise): Pick<OverloadSuggestion, 't
 export function overloadSuggestion(input: OverloadInput): OverloadSuggestion | null {
   const streak = topRangeStreak(input);
   if (streak < 2) return null;
+  // Ladder exercises (e.g. negative pull-up) graduate to the next exercise before any other tweak.
+  if (input.exercise.levelUp && streak < 4) return { kind: 'progress', streak, ...describe('progress', input.exercise) };
   const heavy = input.exercise.load === '10kg' || input.exercise.load === '10+5kg' || input.exercise.load === 'BW';
-  const kinds = ORDER.filter((k) => !(k === 'load' && heavy));
+  const kinds = ORDER.filter((k) => k !== 'progress' && !(k === 'load' && heavy));
   const level = Math.min(kinds.length - 1, Math.floor(streak / 2) - 1);
   const kind = kinds[level]!;
   return { kind, streak, ...describe(kind, input.exercise) };

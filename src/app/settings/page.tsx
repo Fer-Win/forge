@@ -44,6 +44,7 @@ export default function SettingsPage() {
   const [perm, setPerm] = useState<Perm>('default');
   useEffect(() => { setPerm(permission()); }, []);
   const [msg, setMsg] = useState<string | null>(null);
+  const [eraseOpen, setEraseOpen] = useState(false);
   const [pending, setPending] = useState<{ file: BackupFile; counts: Record<string, number> } | null>(null);
 
   const st = settings?.value;
@@ -105,6 +106,12 @@ export default function SettingsPage() {
     const parsed = parseBackup(await f.text());
     if (!parsed.ok) { setMsg(parsed.error); return; }
     setPending({ file: parsed.file, counts: parsed.counts });
+  }
+
+  async function confirmErase() {
+    // An empty import clears every table; the app then seeds fresh and shows onboarding.
+    await getRepos().importAll({});
+    window.location.href = '/onboarding/';
   }
 
   async function confirmImport() {
@@ -175,6 +182,7 @@ export default function SettingsPage() {
         <p className="px-1 text-sm text-muted">Everything lives on this phone. Export a backup now and then, or to move to a new device.</p>
         <PillButton variant="secondary" className="w-full" onClick={() => void exportData()}>Export backup</PillButton>
         <PillButton variant="secondary" className="w-full" onClick={() => fileRef.current?.click()}>Import backup</PillButton>
+        <PillButton variant="secondary" className="w-full" onClick={() => setEraseOpen(true)}>Erase all data and start over</PillButton>
         <input
           ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Backup file"
           onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }}
@@ -184,6 +192,14 @@ export default function SettingsPage() {
       {msg && <p role="status" className="mt-4 rounded-card border border-hair bg-card p-4 text-sm" data-testid="settings-msg">{msg}</p>}
 
       <p className="mt-8 text-center text-xs text-muted">Forge 0.1 · single user, no account</p>
+
+      <BottomSheet open={eraseOpen} onClose={() => setEraseOpen(false)} title="Erase everything?">
+        <p className="text-sm text-muted">This deletes all workouts, runs, progress and settings on this phone and starts onboarding again. It cannot be undone. Export a backup first if you might want anything back.</p>
+        <div className="mt-4 flex gap-2 pb-2">
+          <PillButton variant="secondary" className="flex-1" onClick={() => setEraseOpen(false)}>Cancel</PillButton>
+          <PillButton className="flex-1" onClick={() => void confirmErase()}>Erase everything</PillButton>
+        </div>
+      </BottomSheet>
 
       <BottomSheet open={pending !== null} onClose={() => setPending(null)} title="Replace your data?">
         <p className="text-sm text-muted">This backup holds {summary}. Importing replaces everything currently on this device.</p>

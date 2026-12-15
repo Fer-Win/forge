@@ -3,12 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getRepos } from '@/data';
-import type { RunLog, RunType, Settings } from '@/data/types';
+import type { CoachRun, RunLog, RunType, Settings } from '@/data/types';
 import { addSample, emptyTrack, fmtDuration, paceOf, recentPace, type GeoSample, type Track } from '@/engine/geo';
 import {
   actualMs, pauseRun, planElapsed, positionOf, restoreRun, resumeRun, skipSegment, startRun, stopRun, totalMs,
 } from '@/engine/runFlow';
-import { buildRun, programWeek, type RunGoal } from '@/engine/runPlan';
+import { resolveRun } from '@/engine/coach';
+import { programWeek, type RunGoal } from '@/engine/runPlan';
+import { DEFAULT_FIVE_K_SEC } from '@/engine/runPaces';
 import { formatClock } from '@/engine/timer';
 import { distanceValue, distText, distUnit, fmtDistance, paceLabel } from '@/engine/units';
 import { useUnits } from '@/hooks/useData';
@@ -24,9 +26,9 @@ import { PillButton } from '@/components/ui/PillButton';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Stepper } from '@/components/ui/Stepper';
 import { Toggle } from '@/components/ui/Toggle';
-import { RouteMap, SegmentBar } from './parts';
+import { LegsPicker, RouteMap, SegmentBar, type Legs } from './parts';
 
-interface Loaded { settings: Settings; week: number; goal: RunGoal }
+interface Loaded { settings: Settings; week: number; goal: RunGoal; fiveKSec: number; coachRuns?: CoachRun[] }
 
 const KIND_LABEL: Record<string, string> = {
   warmup: 'Warm-up', work: 'Hard', recovery: 'Easy', cooldown: 'Cooldown', steady: 'Steady',
@@ -43,6 +45,7 @@ export function RunPlayer({ type }: { type: RunType }) {
   const [endOpen, setEndOpen] = useState(false);
   const [effort, setEffort] = useState(6);
   const [notes, setNotes] = useState('');
+  const [legs, setLegs] = useState<Legs>('fine');
   const [manualKm, setManualKm] = useState(0);
   const [saving, setSaving] = useState(false);
   const date = useMemo(() => toDateStr(), []);
@@ -76,7 +79,10 @@ export function RunPlayer({ type }: { type: RunType }) {
       const [st, program, active] = await Promise.all([r.settings.get(), r.runs.program(), r.activeRun.get()]);
       if (!alive || !st) return;
       const startDate = program?.startDate ?? st.startDate;
-      setData({ settings: st, week: programWeek(startDate, toDateStr()), goal: program?.goal ?? 'none' });
+      setData({
+        settings: st, week: programWeek(startDate, toDateStr()), goal: program?.goal ?? 'none',
+        fiveKSec: program?.fiveKSec ?? DEFAULT_FIVE_K_SEC, coachRuns: program?.coachRuns,
+      });
       const restored = active && active.type === type ? restoreRun(active.state) : null;
       if (restored) {
         start(restored);
@@ -87,7 +93,10 @@ export function RunPlayer({ type }: { type: RunType }) {
     return () => { alive = false; };
   }, [type, start]);
 
-  const spec = useMemo(() => (data ? buildRun(type, data.week, data.goal) : null), [data, type]);
+  const spec = useMemo(
+    () => (data ? resolveRun(type, data.week, data.goal, data.fiveKSec, date, data.coachRuns) : null),
+    [data, type, date],
+  );
 
   // Crash recovery: the state on every change, plus the GPS track every 5 s while running.
   const trackRef = useRef(track);
@@ -166,7 +175,7 @@ export function RunPlayer({ type }: { type: RunType }) {
         id: `run-${run.startedAt}`, date, type, durationSec: durSec, distanceM: Math.round(distanceM),
         avgPaceSecPerKm: avg ? Math.round(avg) : 0, effort, notes: notes.trim() || undefined,
         route: hasGps ? track.points.map((p) => ({ lat: p.lat, lng: p.lng, t: p.t })) : undefined,
-        source: hasGps ? 'gps' : 'manual',
+        source: hasGps ? 'gps' : 'manual', legs, ...(run.stoppedEarly ? { endedEarly: true } : {}),
       };
       await r.runs.add(log);
       await r.activeRun.clear();
@@ -196,6 +205,7 @@ export function RunPlayer({ type }: { type: RunType }) {
             <Stepper label="Distance (optional)" value={manualKm} step={0.1} min={0} max={100} format={(v) => `${distanceValue(v * 1000, units).toFixed(1)} ${distUnit(units)}`} onChange={setManualKm} testId="summary-km-input" />
           )}
           <Stepper label="Effort (1–10)" value={effort} step={1} min={1} max={10} onChange={setEffort} testId="effort-value" />
+          <LegsPicker value={legs} onChange={setLegs} />
           <label className="block">
             <span className="text-sm font-medium text-muted">Notes</span>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="mt-1 block w-full rounded-2xl border border-hair bg-card px-4 py-3 text-fg" />
@@ -219,6 +229,7 @@ export function RunPlayer({ type }: { type: RunType }) {
   const segFrac = pos.segment.durSec > 0 ? pos.elapsedMs / (pos.segment.durSec * 1000) : 0;
   const kind = pos.segment.kind;
   const pace = recentPace(track);
+  const paceRange = (r: [number, number]) => `${paceLabel(r[0], units)}–${paceLabel(r[1], units)} /${distUnit(units)}`;
   const multi = run.segments.length > 1;
   const gpsText =
     !gpsWanted ? null
@@ -239,8 +250,11 @@ export function RunPlayer({ type }: { type: RunType }) {
       <div className="mt-3"><SegmentBar segments={run.segments} activeIndex={pos.index} /></div>
 
       <p className={`mt-6 text-xl font-extrabold uppercase tracking-wide ${KIND_COLOR[kind]}`} data-testid="segment-label">
-        {kind === 'steady' ? pos.segment.label : kind === 'work' ? pos.segment.label : KIND_LABEL[kind]}
+        {kind === 'steady' || kind === 'work' || (kind === 'recovery' && pos.segment.label.startsWith('Walk')) ? pos.segment.label : KIND_LABEL[kind]}
       </p>
+      {pos.segment.pace && (
+        <p className="mt-1 text-lg font-bold text-fg" data-testid="target-pace">Target {paceRange(pos.segment.pace)}</p>
+      )}
       <p className="num text-[96px] leading-none" data-testid="segment-time" aria-label="Segment time left">{formatClock(pos.remainingMs)}</p>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Segment progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(segFrac * 100)}>
         <div className="h-full rounded-full bg-accent" style={{ width: `${segFrac * 100}%`, transition: 'width 250ms linear' }} />
@@ -249,7 +263,7 @@ export function RunPlayer({ type }: { type: RunType }) {
       <div className="mt-5 rounded-card border border-hair bg-card p-4" data-testid="next-segment">
         <p className="text-xs font-bold uppercase tracking-wide text-muted">Next</p>
         <p className="mt-1 text-lg font-bold">
-          {pos.next ? `${pos.next.label} · ${fmtDuration(pos.next.durSec)}` : 'Last segment. Finish strong.'}
+          {pos.next ? `${pos.next.label} · ${fmtDuration(pos.next.durSec)}${pos.next.pace ? ` · ${paceRange(pos.next.pace)}` : ''}` : 'Last segment. Finish strong.'}
         </p>
       </div>
 

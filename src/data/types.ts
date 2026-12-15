@@ -21,6 +21,8 @@ export interface Exercise {
   cues: string[];
   easier: string;
   harder: string;
+  /** Name of the next exercise on a progression ladder (e.g. negative pull-up -> pull-up). */
+  levelUp?: string;
   isCustom?: boolean;
 }
 
@@ -43,6 +45,8 @@ export interface Workout {
   finisher?: { type: 'amrap' | 'interval'; minutes: number; exerciseIds: string[]; workSec?: number; restSec?: number };
   estMin: number;
   hard: boolean;
+  /** Version of the built-in template. Seeding upgrades non-custom workouts whose stored version is older. */
+  seedVersion?: number;
   isCustom?: boolean;
 }
 
@@ -102,6 +106,8 @@ export interface RunSegment {
   label: string;
   kind: 'warmup' | 'work' | 'recovery' | 'steady' | 'cooldown';
   durSec: number;
+  /** Target pace range in sec/km (low = faster end). Shown as guidance; the talk test comes first on easy runs. */
+  pace?: [number, number];
 }
 
 export interface RunLog {
@@ -115,12 +121,33 @@ export interface RunLog {
   notes?: string;
   route?: { lat: number; lng: number; t: number }[];
   source: 'gps' | 'manual';
+  /** How the legs felt: used to decide whether the next run should be hard, easy or a rest. */
+  legs?: 'fine' | 'heavy' | 'pain';
+  /** Stopped before the planned run was done. */
+  endedEarly?: boolean;
+}
+
+/** A run written by the user's coach (Claude) and imported into the app. It replaces the generated run for that week and type. */
+export interface CoachRun {
+  /** Monday (YYYY-MM-DD) of the week it applies to. */
+  weekOf: string;
+  type: RunType;
+  title: string;
+  blurb: string;
+  purpose: string;
+  segments: RunSegment[];
 }
 
 export interface RunProgram {
   id: 'program';
   startDate: string;
   goal: 'none' | '5k' | '10k';
+  /** Current 5K time in seconds; drives the pace guide. Defaults to DEFAULT_FIVE_K_SEC. */
+  fiveKSec?: number;
+  /** Week (Monday date) in which the user chose "repeat this week", so it can only be used once a week. */
+  heldOn?: string;
+  /** Runs imported from Claude; they win over the generated programme for their week and type. */
+  coachRuns?: CoachRun[];
 }
 
 export interface BodyweightEntry { date: string; kg: number }

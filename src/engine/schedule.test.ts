@@ -49,6 +49,12 @@ describe('checkWeek', () => {
     const w = checkWeek([wk('w-legs'), wk('w-circuit'), rest, rest, rest, rest, rest], workouts, { runAIntervals: false });
     expect(w).toEqual([]);
   });
+  it('warns about Run A the day after leg day', () => {
+    const w = checkWeek([wk('w-legs'), { type: 'run', slot: 'A' }, rest, rest, rest, rest, rest], workouts, { runAIntervals: false });
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ weekday: 1 });
+    expect(w[0]?.message).toMatch(/after leg day/i);
+  });
   it('wraps Sunday into Monday', () => {
     const w = checkWeek([wk('w-push'), rest, rest, rest, rest, rest, wk('w-push')], workouts, { runAIntervals: false });
     expect(w.some((x) => x.weekday === 0)).toBe(true);
