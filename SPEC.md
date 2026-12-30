@@ -60,7 +60,7 @@ Editable week view, drag to move sessions. Avoid hard sessions for the same musc
 ### Guided workout (full screen)
 - One exercise at a time: name, set X of Y, target reps, weight (e.g. "2x5 kg"), 2-3 form cues, easier/harder variation in a bottom sheet.
 - Log reps and weight per set with big steppers, prefilled from last time.
-- Rest timer auto-starts after each set (circular countdown, +/-15 s, skip). Countdown for timed holds with 3-2-1 beeps. Work/rest interval mode (e.g. 40s/20s). Superset support with shared rest timer.
+- Rest timer auto-starts after each set (circular countdown, +/-15 s, skip). Countdown for timed holds with 3-2-1 beeps and a double beep at halfway (all timed exercises and stretches of 10 s or more, not rests). Work/rest interval mode (e.g. 40s/20s). Superset support with shared rest timer.
 - Auto-added warm-up and cooldown (toggleable), session progress bar, pause/resume, "End early" saves partial progress.
 - Completion screen: duration, total volume, PRs, shareable summary card.
 

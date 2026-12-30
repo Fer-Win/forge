@@ -182,6 +182,44 @@ describe('holds and circuits', () => {
   });
 });
 
+describe('halfway cue', () => {
+  const halves = (s: FlowState, from: number, to: number) => {
+    const at: number[] = [];
+    let cur = s;
+    for (let t = from + 200; t <= to; t += 200) {
+      const r = tick(cur, t, t - 200);
+      if (r.events.some((e) => e.type === 'halfway')) at.push(t - from);
+      cur = r.state;
+    }
+    return at;
+  };
+
+  it('fires once per timed move and never in rests', () => {
+    // 40 s work, 20 s rest, three moves
+    expect(halves(initFlow(steps(CIRCUIT), T), T, T + 160_000)).toEqual([20_000, 80_000, 140_000]);
+  });
+
+  it('fires in timed warm-ups and cooldown stretches', () => {
+    expect(halves(initFlow(steps(STRENGTH, true), T), T, T + 30_000)).toEqual([15_000]);
+    let s = initFlow(steps(STRENGTH, false, true), T);
+    while (upNext(s)) s = skipStep(s, T);
+    expect(halves(s, T, T + 45_000)).toEqual([22_600]); // first 200 ms reading after 22.5 s
+  });
+
+  it('counts exercise time only when paused', () => {
+    let s = initFlow(steps(CIRCUIT), T);
+    s = resume(pause(s, T + 10_000), T + 70_000);
+    expect(tick(s, T + 79_000, T + 78_800).events).toEqual([]);
+    expect(tick(s, T + 80_000, T + 79_800).events).toEqual([{ type: 'halfway' }]);
+  });
+
+  it('fires in each work phase of an interval finisher and once in an AMRAP', () => {
+    const go = (finisher: Workout['finisher']) => startFinisher(initFlow(steps({ ...STRENGTH, blocks: [], finisher }), T), T);
+    expect(halves(go({ type: 'interval', minutes: 2, exerciseIds: ['a', 'b'], workSec: 40, restSec: 20 }), T, T + 120_000)).toEqual([20_000, 80_000]);
+    expect(halves(go({ type: 'amrap', minutes: 5, exerciseIds: ['a', 'b'] }), T, T + 300_000)).toEqual([150_000]);
+  });
+});
+
 describe('finisher', () => {
   const toFinisher = (s: FlowState) => {
     let cur = s;

@@ -1,8 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { tick, type FlowEvent, type FlowState } from '@/engine/flow';
-import { countdownBeep, doneChime } from '@/services/audio';
-import { hapticCue, hapticDone, hapticGo } from '@/services/haptics';
+import { countdownBeep, doneChime, halfwayBeep } from '@/services/audio';
+import { hapticCue, hapticDone, hapticGo, hapticHalfway } from '@/services/haptics';
 
 interface Feedback { sound: boolean; haptics: boolean }
 
@@ -33,6 +33,10 @@ export function useFlow(feedback: Feedback) {
     if (last) {
       if (fb.sound) countdownBeep(last.n);
       if (fb.haptics) (last.n > 0 ? hapticCue : hapticGo)();
+    }
+    if (events.some((e) => e.type === 'halfway')) {
+      if (fb.sound) halfwayBeep();
+      if (fb.haptics) hapticHalfway();
     }
     if (events.some((e) => e.type === 'complete')) {
       if (fb.sound) doneChime();

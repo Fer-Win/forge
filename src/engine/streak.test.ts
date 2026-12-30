@@ -24,6 +24,15 @@ function mark(data: DayData, date: string, status: CheckStatus, only?: number) {
   data.checks.set(date, m);
 }
 
+describe('new year', () => {
+  it('a streak and the week carry on from 2026 into 2027', () => {
+    const d = makeData();
+    for (const day of ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01']) mark(d, day, 'done');
+    expect(computeStreak('2027-01-01', '2026-12-01', d)).toBe(5);
+    expect(weekProgress('2027-01-01', d).completed).toBe(5);
+  });
+});
+
 describe('statusForDate', () => {
   it('derives rest, pending, completed, partial, missed', () => {
     const d = makeData();

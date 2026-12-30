@@ -67,6 +67,16 @@ export function countdownCues(prevRemainingMs: number, currRemainingMs: number):
   return out;
 }
 
+/** Holds shorter than this get no halfway cue: it would run into the 3-2-1 beeps. */
+export const MIN_HALFWAY_MS = 10_000;
+
+/** True when a countdown of `durationMs` passed its midpoint between two readings. Never repeats, never fires late at the finish. */
+export function crossedHalfway(durationMs: number, prevRemainingMs: number, currRemainingMs: number): boolean {
+  if (durationMs < MIN_HALFWAY_MS) return false;
+  const half = durationMs / 2;
+  return prevRemainingMs > half && currRemainingMs <= half && currRemainingMs > 0;
+}
+
 /** mm:ss for a duration in ms (rounds up so 0:00 only shows at the very end). */
 export function formatClock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));

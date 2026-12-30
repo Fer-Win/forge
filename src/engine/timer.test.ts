@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  adjustTimer, countdownCues, elapsedOf, endTimeOf, formatClock, isDone, isRunning,
+  adjustTimer, countdownCues, crossedHalfway, elapsedOf, endTimeOf, formatClock, isDone, isRunning,
   newTimer, pauseTimer, remainingOf, resumeTimer,
 } from './timer';
 
@@ -53,6 +53,15 @@ describe('timer', () => {
     expect(formatClock(1)).toBe('0:01');
     expect(formatClock(59_001)).toBe('1:00');
     expect(formatClock(125_000)).toBe('2:05');
+  });
+});
+
+describe('crossedHalfway', () => {
+  it('fires on the reading that passes the midpoint, once', () => {
+    expect(crossedHalfway(30_000, 15_100, 14_900)).toBe(true);
+    expect(crossedHalfway(30_000, 14_900, 14_700)).toBe(false);
+    expect(crossedHalfway(30_000, 20_000, 0)).toBe(false); // slept through to the end
+    expect(crossedHalfway(8_000, 4_100, 3_900)).toBe(false); // too short
   });
 });
 

@@ -42,6 +42,7 @@ test('imperial units show pounds and miles', async ({ page }) => {
   ]);
   await page.goto('/settings/');
   await page.getByRole('radio', { name: 'lb · mi' }).click();
+  await expect(page.getByRole('radio', { name: 'lb · mi' })).toBeChecked(); // saved before leaving the page
   await page.goto('/progress/');
   await expect(page.getByTestId('bw-latest')).toHaveText('154.3 lb');
   await expect(page.getByTestId('longest-run')).toHaveText('3.11 mi');
