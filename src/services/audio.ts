@@ -43,6 +43,12 @@ export function countdownBeep(n: number): void {
   else beep(1040, 380, 0.3);
 }
 
+/** Halfway through a timed exercise: two quick equal notes, unlike the single ticks and the rising finish. */
+export function halfwayBeep(): void {
+  beep(880, 120, 0.3);
+  setTimeout(() => beep(880, 120, 0.3), 180);
+}
+
 export function doneChime(): void {
   beep(784, 160);
   setTimeout(() => beep(1175, 320), 170);

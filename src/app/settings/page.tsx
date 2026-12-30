@@ -136,7 +136,7 @@ export default function SettingsPage() {
       </Section>
 
       <Section id="feedback-h" title="Feedback">
-        <Toggle label="Sound" hint="Beeps for countdowns and finishes" checked={st.sound} onChange={(v) => void patchSettings({ sound: v })} />
+        <Toggle label="Sound" hint="Beeps for countdowns, halfway points and finishes" checked={st.sound} onChange={(v) => void patchSettings({ sound: v })} />
         <Toggle label="Haptics" hint="Vibration on sets, rests and segments" checked={st.haptics} onChange={(v) => void patchSettings({ haptics: v })} />
         <Toggle label="Voice cues" hint="Spoken run segments" checked={st.speech} onChange={(v) => void patchSettings({ speech: v })} />
         <Toggle label="GPS tracking" hint="Distance and route on runs" checked={st.gps !== false} onChange={(v) => void patchSettings({ gps: v })} />

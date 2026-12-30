@@ -1,7 +1,7 @@
 import type { Exercise, LoggedSet, Workout } from '../data/types';
 import { FINISHER_ID, type BuiltSession } from './session';
 import {
-  adjustTimer, countdownCues, elapsedOf, endTimeOf, newTimer, pauseTimer, remainingOf, resumeTimer,
+  adjustTimer, countdownCues, crossedHalfway, elapsedOf, endTimeOf, newTimer, pauseTimer, remainingOf, resumeTimer,
   type Timer,
 } from './timer';
 import { BAR_WARMUP_IDS, COOLDOWN_IDS, DEFAULT_EXTRA_SEC, PULLUP_IDS, WARMUP_IDS } from './warmup';
@@ -53,7 +53,7 @@ export interface FlowState {
   pausedMs: number;
 }
 
-export type FlowEvent = { type: 'cue'; n: number } | { type: 'step' } | { type: 'complete' };
+export type FlowEvent = { type: 'cue'; n: number } | { type: 'halfway' } | { type: 'step' } | { type: 'complete' };
 
 export interface BuildStepsOptions {
   kind: Workout['kind'];
@@ -220,6 +220,17 @@ function finisherCues(prevElapsed: number, currElapsed: number, f: FinisherStep)
   return countdownCues(a.phaseRemainingMs, b.phaseRemainingMs).filter((n) => n > 0);
 }
 
+/** Halfway through the exercise itself: each work phase of an interval finisher, or the whole AMRAP. Never rests. */
+function finisherHalfway(prevElapsed: number, currElapsed: number, f: FinisherStep): boolean {
+  if (f.type !== 'interval') {
+    const total = f.minutes * 60_000;
+    return crossedHalfway(total, total - prevElapsed, total - currElapsed);
+  }
+  const a = intervalPhase(prevElapsed, f.workSec, f.restSec, f.exerciseIds.length);
+  const b = intervalPhase(currElapsed, f.workSec, f.restSec, f.exerciseIds.length);
+  return a.phaseNo === b.phaseNo && b.phase === 'work' && crossedHalfway(f.workSec * 1000, a.phaseRemainingMs, b.phaseRemainingMs);
+}
+
 // ---------------------------------------------------------------- transitions
 
 function finisherLog(f: FinisherStep, rounds: number, durationSec: number, at: number): LoggedSet {
@@ -269,6 +280,10 @@ export function tick(s: FlowState, now: number, prevNow: number = now): { state:
   if (cur.idx !== startIdx) events.push({ type: 'step' });
   else if (cur.timer) {
     const step = cur.steps[cur.idx]!;
+    const halfway = step.kind === 'finisher'
+      ? finisherHalfway(elapsedOf(cur.timer, prevNow), elapsedOf(cur.timer, now), step)
+      : step.kind === 'work' && crossedHalfway(cur.timer.durationMs, remainingOf(cur.timer, prevNow), remainingOf(cur.timer, now));
+    if (halfway) events.push({ type: 'halfway' });
     if (step.kind === 'finisher') {
       for (const n of finisherCues(elapsedOf(cur.timer, prevNow), elapsedOf(cur.timer, now), step)) events.push({ type: 'cue', n });
       // the last seconds of the whole finisher
